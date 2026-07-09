@@ -4,6 +4,9 @@ dist
 uploads
 data.db
 
+# temporary files
+.workspace
+
 # Environment / Wrangler secrets
 .env
 .env.*
