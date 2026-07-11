@@ -1,0 +1,37 @@
+diff --git a/node_modules/emdash/dist/astro/routes/api/auth/oauth/_provider_.mjs b/node_modules/emdash/dist/astro/routes/api/auth/oauth/_provider_.mjs
+index f94793f..f6c0c66 100644
+--- a/node_modules/emdash/dist/astro/routes/api/auth/oauth/_provider_.mjs
++++ b/node_modules/emdash/dist/astro/routes/api/auth/oauth/_provider_.mjs
+@@ -42,7 +42,12 @@ const GET = async ({ params, request, locals, redirect }) => {
+ 	if (!emdash?.db) return redirect(`${errorRedirectBase}?error=server_error&message=${encodeURIComponent("Database not configured")}`);
+ 	try {
+ 		const url = new URL(request.url);
+-		const providers = getOAuthConfig(locals.runtime?.env ?? import.meta.env);
++		let __cfEnv;
++		try {
++			// 本番では解決する。Node ビルドでは失敗するので catch で握りつぶす
++			({ env: __cfEnv } = await import("cloudflare:workers"));
++		} catch {}
++		const providers = getOAuthConfig(__cfEnv ?? import.meta.env);
+ 		if (!providers[provider]) return redirect(`${errorRedirectBase}?error=provider_not_configured&message=${encodeURIComponent(`OAuth provider ${provider} is not configured. Set either EMDASH_OAUTH_${provider.toUpperCase()}_CLIENT_ID and EMDASH_OAUTH_${provider.toUpperCase()}_CLIENT_SECRET, or ${provider.toUpperCase()}_CLIENT_ID and ${provider.toUpperCase()}_CLIENT_SECRET.`)}`);
+ 		const { url: authUrl } = await createAuthorizationUrl({
+ 			baseUrl: `${getPublicOrigin(url, emdash?.config)}/_emdash`,
+diff --git a/node_modules/emdash/dist/astro/routes/api/auth/oauth/_provider_/callback.mjs b/node_modules/emdash/dist/astro/routes/api/auth/oauth/_provider_/callback.mjs
+index 7860471..1ea6539 100644
+--- a/node_modules/emdash/dist/astro/routes/api/auth/oauth/_provider_/callback.mjs
++++ b/node_modules/emdash/dist/astro/routes/api/auth/oauth/_provider_/callback.mjs
+@@ -53,8 +53,12 @@ const GET = async ({ params, request, locals, session, redirect }) => {
+ 	}
+ 	if (!code || !state) return redirect(`/_emdash/admin/login?error=invalid_callback&message=${encodeURIComponent("Missing code or state parameter")}`);
+ 	try {
+-		const providers = getOAuthConfig(locals.runtime?.env ?? import.meta.env);
+-		if (!providers[provider]) return redirect(`/_emdash/admin/login?error=provider_not_configured&message=${encodeURIComponent(`OAuth provider ${provider} is not configured`)}`);
++		let __cfEnv;
++		try {
++			// 本番では解決する。Node ビルドでは失敗するので catch で握りつぶす
++			({ env: __cfEnv } = await import("cloudflare:workers"));
++		} catch {}
++		const providers = getOAuthConfig(__cfEnv ?? import.meta.env);		if (!providers[provider]) return redirect(`/_emdash/admin/login?error=provider_not_configured&message=${encodeURIComponent(`OAuth provider ${provider} is not configured`)}`);
+ 		const adapter = createKyselyAdapter(emdash.db);
+ 		const stateStore = createOAuthStateStore(emdash.db);
+ 		const config = {
